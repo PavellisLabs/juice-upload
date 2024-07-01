@@ -11,6 +11,11 @@
 ### Run demo
 `npm run serve`
 
+### Publish
+// commit before update version. This message will be git commit message.
+npm version 1.0.4 -m "Upgrade to %s to fix vulnerable dependencies"
+npm publish --access public
+
 ### Api
 Supported methods:
 - upload
@@ -45,7 +50,7 @@ import {JUpload, FileExistsBehavior} from "~/lib/juice-js/upload/dist/jupload.js
 window.uploader = new JUpload("/storage1");
 
 // Init upload events
-uploader.onsuccess = function (upload, progress) {
+uploader.onsuccess = function (upload, progress, dateModifiedPreserved) {
     //upload: UploadConfiguration
     console.log("success", upload);
 }

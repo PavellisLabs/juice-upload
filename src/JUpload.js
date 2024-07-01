@@ -40,12 +40,12 @@ JUpload.prototype.upload = function (file, options) {
     that._file = file;
     
     firstUpload.call(that, file, options)
-    .then((completed, offset, result) => {
+    .then((completed, dateModifiedPreserved, offset, result) => {
         that._initializedUpload = result;
 
         that.logger.log("File initialized", that._initializedUpload);
         if(completed){
-            _successWithoutReport.call(that);
+            _successWithoutReport.call(that, dateModifiedPreserved);
         }else{
             if (typeof that.onupload === "function") {
                 try {
@@ -236,8 +236,9 @@ var firstUpload = function (file, options) {
                 that.logger.debug("Upload section completed", xhr.status, xhr.responseText, xhr.getResponseHeader("x-completed"), xhr.getAllResponseHeaders());
                 let completed = xhr.getResponseHeader("x-completed")!=null && JSON.parse(xhr.getResponseHeader("x-completed").toLowerCase());
                 let offset = xhr.getResponseHeader("x-offset")!=null ? parseInt(xhr.getResponseHeader("x-offset")): null;
+                let dateModifiedPreserved = xhr.getResponseHeader("x-date-modified-preserved")!=null && JSON.parse(xhr.getResponseHeader("x-date-modified-preserved").toLowerCase());
                 let configuration = xhr.responseText ? JSON.parse(xhr.responseText): null;
-                defer.resolve(completed, offset, configuration);
+                defer.resolve(completed, dateModifiedPreserved, offset, configuration);
             }else {
                 defer.reject(xhr);
             }
@@ -257,13 +258,12 @@ var doUpload = function (file, offset, sectionSize) {
     if (offset === file.size) {
         try {
             _success.call(that, uploadId)
-                .then(function (result) {
+                .then(function (dateModifiedPreserved) {
                     if (typeof that.onsuccess === "function") {
                         let overallProgress = _calcOverallProgress.call(that);
-                        that.onsuccess(that._initializedUpload, overallProgress);
+                        that.onsuccess(that._initializedUpload, overallProgress, dateModifiedPreserved);
                     }
-                })
-                .catch(function (response) {
+                },function (response) {
                     _retry.call(that, response.responseText);
                 });
         } catch (e) {
@@ -324,7 +324,8 @@ var doUpload = function (file, offset, sectionSize) {
                 let completed = xhr.getResponseHeader("x-completed")!=null && JSON.parse(xhr.getResponseHeader("x-completed").toLowerCase());
                 if (completed) {
                     // server has completed the upload, so the client can stop uploading and no need to report success.
-                    _successWithoutReport.call(that);
+                    let dateModifiedPreserved = xhr.getResponseHeader("x-date-modified-preserved")!=null && JSON.parse(xhr.getResponseHeader("x-date-modified-preserved").toLowerCase());
+                    _successWithoutReport.call(that, dateModifiedPreserved);
                 }else{
                     let offset = xhr.getResponseHeader("x-offset");
                     that._triedCount = 0; // reset tried count
@@ -359,26 +360,35 @@ var resumeUpload = function (isManual) {
         }, (response) => { _retry.call(that, "Failed to init resume: " + response.responseText); });
 }
 
-var _successWithoutReport = function () {
+var _successWithoutReport = function (dateModifiedPreserved) {
     let that = this;
     _stopTrackingProgress.call(that);
     if (typeof that.onsuccess === "function") {
         let overallProgress = _calcOverallProgress.call(that);
-        that.onsuccess(that._initializedUpload, overallProgress);
+        that.onsuccess(that._initializedUpload, overallProgress, dateModifiedPreserved);
     }
 }
 
 var _success = function (uploadId) {
     _stopTrackingProgress.call(this);
-
-    return $.ajax({
+    let defer = $.Deferred();
+    $.ajax({
         type: "PUT",
         url: `${this.endpoint}/complete`,
         crossDomain: true,
         data: {
             uploadId: uploadId
+        },
+        complete: function (xhr, statusText)  {
+            let dateModifiedPreserved = xhr.getResponseHeader("x-date-modified-preserved")!=null && JSON.parse(xhr.getResponseHeader("x-date-modified-preserved").toLowerCase());
+            if (xhr.status === 200 || xhr.status === 204) {
+                defer.resolve(dateModifiedPreserved);
+            } else {
+                defer.reject(xhr);
+            }
         }
     });
+    return defer;
 }
 
 var _error = function (error) {
