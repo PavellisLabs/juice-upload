@@ -116,6 +116,17 @@ JUpload.prototype.abort = function () {
     }
 }
 
+JUpload.prototype.cancel = function () {
+    let that = this;
+    if (that._xhr) {
+        that.logger.log("Aborting upload");
+        that._xhr.abort();
+    }
+    if (typeof that.uploadId !== "undefined" && that.uploadId) {
+        _error.call(that, "Upload cancelled");
+    }
+}
+
 function toIsoString(date) {
     var tzo = -date.getTimezoneOffset(),
         dif = tzo >= 0 ? '+' : '-',

@@ -105,8 +105,12 @@ document.getElementById("file").onchange = function (event) {
         }
     }
 }
+// Abort current upload, you can resume it later
 document.getElementById("abort").onclick = function(){
     uploader.abort();
+
+    // cancel upload and report failure to API, the file on storage maybe removed
+    // uploader.cancel();
 }
 ```
 
