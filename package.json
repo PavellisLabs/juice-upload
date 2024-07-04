@@ -1,6 +1,6 @@
 {
   "name": "@juice-js/upload",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Upload library for Juice Storage",
   "main": "src/JUpload.js",
   "scripts": {
