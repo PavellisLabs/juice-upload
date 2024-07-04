@@ -55,7 +55,7 @@ JUpload.prototype.upload = function (file, options) {
                 }
             }
             _startTrackingProgress.call(that, result.PackageSize - offset);
-
+            that.logger.debug("Server responsed section size will be affected", result.SectionSize);
             doUpload.call(that, file, offset, result.SectionSize);
         }
     }, (response) => { 
@@ -193,7 +193,7 @@ var firstUpload = function (file, options) {
 
     data.append("file", section);
 
-    that.logger.debug("Upload section", file.size, sectionSize);
+    that.logger.debug(`Upload section`, sectionSize, "of", file.size);
     var defer = $.Deferred();
     // store request to abort after
     that._xhr = $.ajax({
@@ -282,7 +282,7 @@ var doUpload = function (file, offset, sectionSize) {
 
     data.append("file", section);
 
-    that.logger.log("Upload section", section, offset, end, sectionSize, offset + sectionSize);
+    that.logger.log("Upload section", section, "from", offset, "to", end, sectionSize, offset + sectionSize);
 
     // store request to abort after
     that._xhr = $.ajax({
@@ -327,7 +327,7 @@ var doUpload = function (file, offset, sectionSize) {
                     let dateModifiedPreserved = xhr.getResponseHeader("x-date-modified-preserved")!=null && JSON.parse(xhr.getResponseHeader("x-date-modified-preserved").toLowerCase());
                     _successWithoutReport.call(that, dateModifiedPreserved);
                 }else{
-                    let offset = xhr.getResponseHeader("x-offset");
+                    let offset = parseInt(xhr.getResponseHeader("x-offset"));
                     that._triedCount = 0; // reset tried count
                     doUpload.call(that, file, offset, sectionSize);
                 } 
@@ -355,6 +355,7 @@ var resumeUpload = function (isManual) {
 
             that.logger.log("File resume initialized", that._initializedUpload);
             if (result) {
+                that.logger.debug("Server responsed section size will be affected", result.SectionSize);
                 doUpload.call(that, file, result.Offset, result.SectionSize);
             }
         }, (response) => { _retry.call(that, "Failed to init resume: " + response.responseText); });
@@ -420,7 +421,7 @@ var _retry = function (error) {
     that._triedCount = that._triedCount || 0; // retry to upload for 3 times
     if (that._triedCount < 3) {
         that._triedCount++;
-        that.logger.debug("Retry after 500ms", error);
+        that.logger.debug(error, "Retry after 500ms");
 
         setTimeout(function () {
             resumeUpload.call(that);
