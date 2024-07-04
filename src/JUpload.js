@@ -63,6 +63,9 @@ JUpload.prototype.upload = function (file, options) {
             case 500:
                 _error.call(that, "Failed to upload: " + response.responseText);
                 break;
+            case 404:
+                _error.call(that, message + "Storage not found");
+                break;
             case 401:
             case 403:
                 _error.call(that, response.responseText);
@@ -354,7 +357,8 @@ var resumeUpload = function (isManual) {
     that._abort = false;
 
     let file = that._file;
-    let initOptions = typeof this.uploadId !=="undefined" && this.uploadId 
+    let isResume = typeof that.uploadId !== "undefined" && that.uploadId;
+    let initOptions = isResume 
         ? { fileExistsBehavior: FileExistsBehavior.Resume }: {};
     initUpload.call(that, file, initOptions)
         .then((result) => {
@@ -364,12 +368,28 @@ var resumeUpload = function (isManual) {
                 _startTrackingProgress.call(that, result.PackageSize - result.Offset);
             }
 
-            that.logger.log("File resume initialized", that._initializedUpload);
+            that.logger.log(isResume ? "File resume initialized":"File initialized", that._initializedUpload);
             if (result) {
                 that.logger.debug("Server responsed section size will be affected", result.SectionSize);
                 doUpload.call(that, file, result.Offset, result.SectionSize);
             }
-        }, (response) => { _retry.call(that, "Failed to init resume: " + response.responseText); });
+        }, (response) => { 
+            let message = (isResume ? "Failed to init resume: ": "Failed to init: ");
+            switch(response.status){
+                case 500:
+                    _error.call(that, message + response.responseText);
+                    break;
+                case 404:
+                    _error.call(that, message + "Storage not found");
+                    break;
+                case 401:
+                case 403:
+                    _error.call(that, message + response.responseText?? "Unauthorized access");
+                    break;
+                default:
+                    _retry.call(that, message + response.responseText); 
+            }
+        });
 }
 
 var _successWithoutReport = function (dateModifiedPreserved) {
