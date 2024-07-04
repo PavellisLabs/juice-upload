@@ -8,7 +8,7 @@ var Progress = (function () {
 
     Object.defineProperty(Progress.prototype, "message", {
         get: function () {
-            return this.remaining > 0 ? `Uploaded ${this.percent}% ~ ${this.toHumanPackageSize(this.bps)}/s remaining ${this.remaining} miliseconds`
+            return this.remaining > 0 ? `${this.percent}% ~ ${this.toHumanPackageSize(this.bps)}/s, ${this.toHumanTime(this.remaining)} remaining`
                 : `Uploaded ${this.percent}% ~ ${this.toHumanPackageSize(this.bps)}/s`;
         },
         enumerable: true,
@@ -30,6 +30,17 @@ var Progress = (function () {
             ++u;
         } while (Math.abs(bytes) >= thresh && u < units.length - 1);
         return bytes.toFixed(1) + ' ' + units[u];
+    }
+
+    Progress.prototype.toHumanTime = function (ms) {
+        var seconds = Math.floor(ms / 1000);
+        var minutes = Math.floor(seconds / 60);
+        var hours = Math.floor(minutes / 60);
+        var days = Math.floor(hours / 24);
+        return days > 0 ? days + " days " + hours % 24 + " hours " + minutes % 60 + " minutes " + seconds % 60 + " seconds"
+            : hours > 0 ? hours + " hours " + minutes % 60 + " minutes " + seconds % 60 + " seconds"
+                : minutes > 0 ? minutes + " minutes " + seconds % 60 + " seconds"
+                    : seconds + " seconds";
     }
 
     return Progress;
