@@ -68,7 +68,7 @@ JUpload.prototype.upload = function (file, options) {
                 break;
             case 401:
             case 403:
-                _error.call(that, response.responseText);
+                _error.call(that, response.responseText ?? "Unauthorized access");
                 break;
             default:
                 _retry.call(that, "Failed to upload: " + response.responseText); 
@@ -163,6 +163,11 @@ var initUpload = function (file, options) {
         type: "POST",
         url: `${this.endpoint}/init`,
         crossDomain: true,
+        beforeSend: function (xhr) {
+            if(options.token){
+                xhr.setRequestHeader("Authorization", `Bearer ${options.token}`);
+            }
+        },
         data: {
             filePath: filePath,
             contentType: file.type,
@@ -239,6 +244,9 @@ var firstUpload = function (file, options) {
                 that.logger.log("Failed to set headers before send");
                 that.logger.error(e);
                 _error.call(that, e);
+            }
+            if(options.token){
+                xhr.setRequestHeader("Authorization", `Bearer ${options.token}`);
             }
         },
         complete: function (xhr, statusText) {
@@ -352,14 +360,14 @@ var doUpload = function (file, offset, sectionSize) {
     });
 }
 
-var resumeUpload = function (isManual) {
+var resumeUpload = function (isManual, token) {
     let that = this;
     that._abort = false;
 
     let file = that._file;
     let isResume = typeof that.uploadId !== "undefined" && that.uploadId;
     let initOptions = isResume 
-        ? { fileExistsBehavior: FileExistsBehavior.Resume }: {};
+        ? { fileExistsBehavior: FileExistsBehavior.Resume, token }: { token };
     initUpload.call(that, file, initOptions)
         .then((result) => {
             that._initializedUpload = result;
@@ -384,7 +392,7 @@ var resumeUpload = function (isManual) {
                     break;
                 case 401:
                 case 403:
-                    _error.call(that, message + response.responseText?? "Unauthorized access");
+                    _error.call(that, message + response.responseText ?? "Unauthorized access");
                     break;
                 default:
                     _retry.call(that, message + response.responseText); 
