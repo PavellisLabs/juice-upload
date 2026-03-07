@@ -176,7 +176,7 @@ var initUpload = function (file, options) {
             fileExistsBehavior: fileExistsBehavior,
             fileSize: file.size,
             originalFilePath: relativePath,
-            lastModifiedDate: toIsoString(file.lastModifiedDate),
+            lastModifiedDate: toIsoString(file.lastModifiedDate || new Date()),
             uploadId: this.uploadId
         }
     });
@@ -208,7 +208,7 @@ var firstUpload = function (file, options) {
     data.append("fileExistsBehavior", fileExistsBehavior);
     data.append("fileSize", file.size);
     data.append("originalFilePath", relativePath);
-    data.append("lastModifiedDate", toIsoString(file.lastModifiedDate));
+    data.append("lastModifiedDate", toIsoString(file.lastModifiedDate || new Date()));
 
     data.append("file", section);
 
